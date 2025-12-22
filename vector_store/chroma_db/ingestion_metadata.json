@@ -1,0 +1,13 @@
+{
+  "ingestion_stats": {
+    "total_files": 33,
+    "file_types": {
+      ".py": 33
+    },
+    "total_chunks": 58,
+    "chunk_size": 1000,
+    "chunk_overlap": 200,
+    "embedding_model": "nomic-embed-text"
+  },
+  "timestamp": "2025-12-22 17:30:55.312784"
+}
