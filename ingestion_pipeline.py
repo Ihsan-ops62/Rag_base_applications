@@ -8,7 +8,6 @@ import json
 from datetime import datetime
 
 class IngestionPipeline:
-    """Main pipeline for ingesting code files"""
     
     def __init__(self):
         self.loader = CodeLoader()
@@ -16,26 +15,12 @@ class IngestionPipeline:
         self.embeddings_manager = EmbeddingsManager()
     
     def run(self, directory: str = None, force_recreate: bool = False):
-        """
-        Run the complete ingestion pipeline
-        
-        Args:
-            directory: Directory containing code files
-            force_recreate: Force recreation of vector store
-        """
-        print("=" * 50)
-        print("Starting Code Ingestion Pipeline")
-        print("=" * 50)
-        
-        # Check if vector store already exists
         if not force_recreate and Path(Config.VECTOR_STORE_PATH).exists():
             print("Vector store already exists. Use force_recreate=True to recreate.")
             return
         
-        # Ensure directories exist
         Config.ensure_directories()
         
-        # Step 1: Load code files
         print("\n1. Loading code files...")
         documents = self.loader.load_code_files(directory)
         
@@ -43,21 +28,17 @@ class IngestionPipeline:
             print("No documents loaded. Exiting.")
             return
         
-        # Display statistics
         stats = self.loader.get_file_stats(documents)
         print(f"\nLoaded {stats['total_files']} files")
         print(f"File types: {stats['file_types']}")
         
-        # Step 2: Split documents into chunks
         print("\n2. Splitting documents into chunks...")
         chunks = self.splitter.split_documents(documents)
         print(f"Created {len(chunks)} chunks")
         
-        # Step 3: Create embeddings and store in vector database
         print("\n3. Creating embeddings and storing in vector database...")
         vector_store = self.embeddings_manager.create_embeddings(chunks)
         
-        # Save metadata about the ingestion
         self._save_ingestion_metadata(stats, len(chunks))
         
         print("\n" + "=" * 50)
@@ -85,6 +66,5 @@ class IngestionPipeline:
         print(f"Ingestion metadata saved to: {metadata_path}")
 
 if __name__ == "__main__":
-    # Example usage
     pipeline = IngestionPipeline()
     pipeline.run(force_recreate=True)

@@ -1,3 +1,66 @@
+import ast
+from langchain_core.documents import Document
+from typing import List
+from config import Config
+
+class CodeSplitter:
+    @staticmethod
+    def split_documents(documents: List[Document]) -> List[Document]:
+        all_chunks = []
+
+        for doc in documents:
+            code = doc.page_content
+            try:
+                tree = ast.parse(code)
+                for node in tree.body:
+                    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                        start = node.lineno - 1   
+                        end = getattr(node, 'end_lineno', start) 
+                        lines = code.splitlines()[start:end]
+                        chunk_text = "\n".join(lines)
+
+                        chunk_doc = Document(
+                            page_content=chunk_text,
+                            metadata={**doc.metadata, "chunk_index": len(all_chunks)}
+                        )
+                        all_chunks.append(chunk_doc)
+                if not all_chunks:
+                    all_chunks.append(Document(
+                        page_content=code,
+                        metadata={**doc.metadata, "chunk_index": len(all_chunks)}
+                    ))
+            except Exception as e:
+                print(f"Error splitting {doc.metadata.get('source')}: {e}")
+                all_chunks.append(Document(
+                    page_content=code,
+                    metadata={**doc.metadata, "chunk_index": len(all_chunks)}
+                ))
+
+        print(f"Total chunks created: {len(all_chunks)}")
+        return all_chunks
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # from langchain_text_splitters import (
 #     RecursiveCharacterTextSplitter,
 #     Language,
@@ -65,47 +128,3 @@
         
 #         print(f"Total chunks created: {len(all_chunks)}")
 #         return all_chunks
-
-
-import ast
-from langchain_core.documents import Document
-from typing import List
-from config import Config
-
-class CodeSplitter:
-    @staticmethod
-    def split_documents(documents: List[Document]) -> List[Document]:
-        all_chunks = []
-
-        for doc in documents:
-            code = doc.page_content
-            try:
-                tree = ast.parse(code)
-                for node in tree.body:
-                    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
-                        start = node.lineno - 1  # AST lineno is 1-indexed
-                        end = getattr(node, 'end_lineno', start)  # Python 3.8+
-                        lines = code.splitlines()[start:end]
-                        chunk_text = "\n".join(lines)
-
-                        chunk_doc = Document(
-                            page_content=chunk_text,
-                            metadata={**doc.metadata, "chunk_index": len(all_chunks)}
-                        )
-                        all_chunks.append(chunk_doc)
-                # If no functions/classes, fallback to whole file
-                if not all_chunks:
-                    all_chunks.append(Document(
-                        page_content=code,
-                        metadata={**doc.metadata, "chunk_index": len(all_chunks)}
-                    ))
-            except Exception as e:
-                print(f"Error splitting {doc.metadata.get('source')}: {e}")
-                # Fallback to whole file
-                all_chunks.append(Document(
-                    page_content=code,
-                    metadata={**doc.metadata, "chunk_index": len(all_chunks)}
-                ))
-
-        print(f"Total chunks created: {len(all_chunks)}")
-        return all_chunks

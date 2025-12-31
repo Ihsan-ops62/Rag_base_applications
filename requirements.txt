@@ -1,0 +1,24 @@
+# Core dependencies
+langchain
+langchain-community
+langchain-chroma
+langchain-text-splitters
+
+
+# Vector database
+chromadb
+
+# Embeddings
+sentence-transformers
+
+# Utilities
+python-dotenv
+requests
+tiktoken
+pydantic
+typing-extensions
+
+# Development
+black
+flake8
+pytest

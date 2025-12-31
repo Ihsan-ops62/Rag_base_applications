@@ -3,13 +3,13 @@ import sys
 from pathlib import Path
 from typing import List
 from ingestion_pipeline import IngestionPipeline
-from retrieval_pipeline import RetrievalPipeline
 from code_analyzer import CodeAnalyzer
 from config import Config
 import argparse
 
+from retrieval_pipeline import RetrievalPipeline
+
 class CodeRAGApplication:
-    """Main application class for Code RAG"""
     
     def __init__(self):
         self.ingestion_pipeline = None
@@ -20,7 +20,6 @@ class CodeRAGApplication:
         """Set up the application"""
         print("Setting up Code RAG Application...")
         
-        # Run ingestion if needed
         if force_reingest or not Path(Config.VECTOR_STORE_PATH).exists():
             print("Running ingestion pipeline...")
             self.ingestion_pipeline = IngestionPipeline()
@@ -28,9 +27,8 @@ class CodeRAGApplication:
         else:
             print("Using existing vector store...")
         
-        # Initialize retrieval pipeline
         print("Initializing retrieval pipeline...")
-        self.retrieval_pipeline = RetrievalPipeline(model_name="codellama")
+        self.retrieval_pipeline = RetrievalPipeline(model_name="llama-3.3-70b-versatile")
         self.code_analyzer = CodeAnalyzer(self.retrieval_pipeline)
         
         print("Setup complete!")

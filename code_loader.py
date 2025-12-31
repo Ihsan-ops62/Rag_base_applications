@@ -10,15 +10,7 @@ class CodeLoader:
     
     @staticmethod
     def load_code_files(directory: str = None) -> List[Document]:
-        """
-        Load all Python code files from the specified directory
-        
-        Args:
-            directory: Directory containing Python files
-            
-        Returns:
-            List of Document objects
-        """
+      
         if directory is None:
             directory = Config.CODE_DIR
         
@@ -43,7 +35,9 @@ class CodeLoader:
                             'file_name': file_path.name,
                             'file_path': str(file_path.relative_to(code_dir)),
                             'file_type': file_path.suffix,
-                            'file_size': file_path.stat().st_size
+                            'file_size': file_path.stat().st_size,
+                            "language": "python",
+                            "component": "django"
                         })
                     
                     documents.extend(loaded_docs)
