@@ -1280,3 +1280,7 @@ import os
 #                 "sources": [],
 #                 "metadata": {"error": str(e)},
 #             }
+
+# mylist = ["a", "b", "a", "c", "c"]
+# mylist = list(dict.fromkeys(mylist))
+# print(mylist)
