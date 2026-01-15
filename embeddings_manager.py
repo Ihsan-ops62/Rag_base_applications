@@ -1,5 +1,5 @@
 from langchain_community.embeddings import OllamaEmbeddings
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 from typing import List
 import chromadb
 from config import Config
@@ -16,15 +16,7 @@ class EmbeddingsManager:
         self.vector_store = None
     
     def create_embeddings(self, documents: List):
-        """
-        Create embeddings for documents and store in vector database
-        
-        Args:
-            documents: List of Document objects
-            
-        Returns:
-            Chroma vector store
-        """
+
         print("Creating embeddings...")
         
         # Create vector store
@@ -50,16 +42,6 @@ class EmbeddingsManager:
         return self.vector_store
     
     def get_retriever(self, search_type: str = "similarity", k: int = 4):
-        """
-        Get a retriever from the vector store
-        
-        Args:
-            search_type: Type of search ("similarity", "mmr", "similarity_score_threshold")
-            k: Number of documents to retrieve
-            
-        Returns:
-            Retriever object
-        """
         if self.vector_store is None:
             self.load_vector_store()
         

@@ -1,31 +1,32 @@
 import os
-from typing import Dict, Any, List
+from typing import Dict, Any
+from dotenv import load_dotenv
 
-from langchain_groq import ChatGroq
+from langchain_community.chat_models import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough, RunnableParallel
-from dotenv import load_dotenv
+
+from embeddings_manager import EmbeddingsManager
 
 load_dotenv()
-from embeddings_manager import EmbeddingsManager
-from config import Config
 
 
 class RetrievalPipeline:
     """
-    Modern RAG pipeline using LangChain LCEL
+    Modern RAG pipeline using LangChain LCEL with Ollama
     Supports CODE, THEORY, and DESIGN modes
     """
 
-    def __init__(self, model_name: str = "llama-3.3-70b-versatile"):
+    def __init__(self, model_name: str = "mistral"):
         self.embeddings_manager = EmbeddingsManager()
-        self.llm = ChatGroq(
-            model_name=model_name,
-            groq_api_key=os.environ.get("GROQ_API_KEY"),
-            temperature=0.1,
-            max_tokens=2048,
+
+        # Ollama Chat model
+        self.llm = ChatOllama(
+            model=model_name,
+            temperature=0.7,
         )
+
         self.retriever = None
         self.rag_chain_code = None
         self.rag_chain_theory = None
@@ -39,6 +40,7 @@ class RetrievalPipeline:
             k=k,
         )
 
+    # Prompt templates 
     def create_code_prompt(self) -> ChatPromptTemplate:
         return ChatPromptTemplate.from_template("""
 You are a senior Django backend engineer and code assistant.
@@ -47,16 +49,12 @@ RULES:
 - Use ONLY the provided project context.
 - Follow existing project structure and patterns.
 - Do NOT invent files, classes, functions, or libraries.
-- If the context does not provide exact implementation, give a safe suggestion or improvement.
 - Focus on enhancing or adding features safely.
 
 CODE MODE:
 - Output ONLY valid Python/Django code.
 - No explanations, no markdown.
 - Add comments ONLY above classes or functions.
-- Do NOT add comments inline.
-- If asked for multiple files, separate them clearly.
-- Use my class and function names as-is.
 
 PROJECT CONTEXT:
 ----------------
@@ -74,12 +72,9 @@ ANSWER:
 You are a senior Django backend engineer and technical tutor.
 
 RULES:
-- Greet the user politely.
+- Greet politely.
 - Answer only if the question is related to THIS Django Todo project.
-- If the question is unrelated, respond: "Sorry I can't help you regarding this. Please ask about the project."
-- Answer clearly, concisely, and without numbering.
 - Do NOT generate code unless explicitly asked.
-- Focus on enhancing or adding features safely.
 
 PROJECT CONTEXT:
 ----------------
@@ -101,7 +96,6 @@ RULES:
 - Mention which files/modules need changes.
 - Do NOT generate full code unless explicitly asked.
 - Keep the answer practical and concise.
-- Suggest improvements if context is missing.
 
 PROJECT CONTEXT:
 ----------------
@@ -114,6 +108,7 @@ USER QUESTION:
 ANSWER:
 """)
 
+    #Setup RAG chains ----
     def setup_chains(self):
         if self.retriever is None:
             self.setup_retriever()
@@ -155,7 +150,7 @@ ANSWER:
             "code", "implement", "add", "update", "create",
             "write", "api", "view", "serializer", "model",
             "function", "method", "endpoint", "ui", "theme",
-            "color", "css", "style", "frontend", "design",
+            "css", "style", "frontend", "design",
             "layout", "template", "html", "static"
         ]
 
@@ -176,8 +171,8 @@ ANSWER:
             return "THEORY"
         if any(k in q for k in code_keywords):
             return "CODE"
-
         return "THEORY"
+
 
     def query(self, question: str) -> Dict[str, Any]:
         if (
@@ -190,15 +185,15 @@ ANSWER:
         q = question.lower()
         intent = self.classify_question(question)
 
-        # ---- Greetings & personal questions ----
+        # Simple greetings
         if q in ["hi", "hello", "hey"]:
             return {
-                "answer": "Hello! How can I help you with your Django Todo project?",
+                "answer": "Hello! How can I help you with the Django",
                 "sources": [],
                 "metadata": {"intent": "THEORY"},
             }
 
-        if "how are you" in q:
+        if "who are you" in q:
             return {
                 "answer": "I'm an AI assistant for your Django Todo project. How can I assist you?",
                 "sources": [],
@@ -208,7 +203,7 @@ ANSWER:
         if "who are you" in q:
             return {
                 "answer": (
-                    "I am an AI assistant built specifically for your Django Todo project. "
+                    "I am an AI assistant built specifically for your Django projects. "
                     "I help you understand the codebase, suggest improvements, and generate "
                     "safe Django-related solutions."
                 ),
@@ -216,13 +211,13 @@ ANSWER:
                 "metadata": {"intent": "THEORY"},
             }
 
-        # ---- Select chain based on intent ----
-        if intent == "THEORY":
-            chain = self.rag_chain_theory
-        elif intent == "DESIGN":
-            chain = self.rag_chain_design
-        else:
-            chain = self.rag_chain_code
+        # Select chain
+        chain_map = {
+            "CODE": self.rag_chain_code,
+            "THEORY": self.rag_chain_theory,
+            "DESIGN": self.rag_chain_design,
+        }
+        chain = chain_map.get(intent, self.rag_chain_theory)
 
         try:
             answer = chain.invoke(question)
@@ -232,10 +227,9 @@ ANSWER:
                 "metadata": {
                     "question": question,
                     "intent": intent,
-                    "model": self.llm.model_name,
+                    "model": "Ollama-" + self.llm.model,
                 },
             }
-
         except Exception as e:
             return {
                 "answer": f"Error processing query: {str(e)}",

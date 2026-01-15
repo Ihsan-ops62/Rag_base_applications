@@ -22,11 +22,11 @@ AI-powered assistant for Django Project
 """)
 @st.cache_resource
 def load_rag():
-    return RetrievalPipeline(model_name="llama-3.3-70b-versatile")
+    return RetrievalPipeline(model_name="mistral")
 
 rag = load_rag()
 
-st.sidebar.header("⚙️ Controls")
+st.sidebar.header(" Controls")
 
 st.sidebar.info(
     " Intent Detection: \n"
